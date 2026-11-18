@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="fr"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer"><meta name="robots" content="noindex,nofollow,noarchive">
+<title>Validation de votre offre</title>
+<style>
+:root{font-family:Arial,Helvetica,sans-serif;color:#19283a;background:#f2f5f1}
+*{box-sizing:border-box}body{margin:0}.wrap{max-width:920px;margin:32px auto;padding:0 16px}
+.card{background:#fff;border:1px solid #dce5da;border-radius:22px;overflow:hidden;box-shadow:0 16px 46px #1b2b3b11}
+.header{background:#202a3b;color:#fff;padding:25px 30px;border-bottom:5px solid #c5f90b;display:flex;justify-content:space-between;align-items:center;gap:16px}
+.logo{max-width:188px;max-height:68px;object-fit:contain;display:none}.brand{font-weight:900;font-size:26px}.eyebrow{font-size:12px;letter-spacing:.12em;font-weight:800;color:#c5f90b}
+.content{padding:30px}h1{font-size:clamp(24px,4vw,32px);margin:0 0 12px}p{line-height:1.6;color:#687889} .muted{color:#637285}
+.meta{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:24px 0}.meta>div{border:1px solid #e0e6df;border-radius:12px;padding:14px;overflow-wrap:anywhere}.meta small{display:block;color:#758191;font-size:11px;font-weight:800;letter-spacing:.05em;margin-bottom:8px}.meta strong{font-size:15px}
+.total-base{background:#202a3b;color:#fff;border-radius:13px;padding:19px;display:flex;justify-content:space-between;align-items:center;gap:16px}.total-base strong{color:#c5f90b;text-align:right}
+h2{font-size:19px;margin:28px 0 12px}.option{display:flex;align-items:center;gap:15px;padding:14px;border:1px solid #dfe5df;border-radius:12px;margin-bottom:10px;cursor:pointer}.option input{accent-color:#9ac400;width:22px;height:22px;flex:none}.option .name{flex:1}.option .name strong{display:block;margin-bottom:5px}.option .name small{color:#6a7684}.price{text-align:right;white-space:nowrap;font-weight:bold}
+.summary{border-top:1px solid #dce3dc;margin-top:24px;padding-top:15px}.line{display:flex;justify-content:space-between;gap:12px;margin:12px 0}.line span:last-child{text-align:right}.grand{font-weight:900;font-size:22px;padding-top:15px;border-top:1px solid #dde5dc}.grand span:last-child{color:#739600}
+.agree{display:flex;align-items:flex-start;gap:12px;margin-top:18px;font-size:14px;line-height:1.5}.agree input{flex:none;width:22px;height:22px;accent-color:#91bd00}
+button{background:#c5f90b;border:2px solid #243042;border-radius:50px;padding:16px 18px;font-weight:900;font-size:17px;width:100%;cursor:pointer;margin-top:22px;color:#15253a}button:disabled{opacity:.6;cursor:wait}
+.notice{padding:14px 18px;background:#f4f7ed;border:1px solid #dbe5c5;border-radius:12px;color:#35415a;margin:16px 0}.error{background:#fff3f0;border-color:#efd3cb;color:#9d3020}.success{padding:44px 26px;text-align:center}.success h1{color:#628300}.success .amount{font-size:25px;font-weight:900;color:#668b00}.hidden{display:none!important}
+@media(max-width:650px){.wrap{padding:0;margin:0}.card{border-radius:0;min-height:100vh}.content{padding:20px}.header{padding:20px}.meta{grid-template-columns:1fr}.total-base,.line{flex-wrap:wrap}.price{white-space:normal}}
+</style></head><body>
+<div class="wrap"><div class="card"><header class="header"><div><img id="logo" class="logo" alt=""><span id="brand" class="brand">EVO-Sun / Meca-Sol</span></div><div class="eyebrow">VALIDATION DE L’OFFRE</div></header>
+<main class="content"><div id="status" class="notice">Chargement de votre offre sécurisée…</div>
+<section id="offer" class="hidden"><h1 id="title"></h1><p id="intro"></p>
+<div class="meta"><div><small>CLIENT</small><strong id="client"></strong></div><div><small>RÉFÉRENCE</small><strong id="reference"></strong></div><div><small>PROJET</small><strong id="project"></strong></div></div>
+<div class="total-base"><strong>Montant de base</strong><strong id="base"></strong></div>
+<h2>Options et équipements complémentaires</h2><div id="options"></div>
+<div class="summary"><div class="line"><span>Montant de base</span><span id="sum-base"></span></div><div class="line"><span>Options sélectionnées</span><span id="sum-options"></span></div><div class="line grand"><span>Total à valider</span><span id="sum-total"></span></div></div>
+<form id="form"><label class="agree"><input type="checkbox" id="agree" required><span>Je confirme mon accord sur cette offre et les options sélectionnées, pour le montant total affiché.</span></label><button id="submit" type="submit">CONFIRMER MON ACCORD</button></form></section>
+<section id="success" class="success hidden"><h1 id="success-title"></h1><p id="success-body"></p><p>Référence <strong id="success-reference"></strong></p><p>Montant confirmé</p><div id="success-total" class="amount"></div></section>
+</main></div></div>
+<script>
+'use strict';
+// Adresse publique de la fonction. Aucune clé privée n'est présente dans cette page.
+const API='https://jcajdwqrjuavedzkevfd.supabase.co/functions/v1/clever-processor';
+const params=new URLSearchParams(location.search);
+const id=params.get('quote')||'',exp=params.get('exp')||'',sig=params.get('sig')||'';
+const $=selector=>document.getElementById(selector);
+let offer=null;
+const euro=n=>new Intl.NumberFormat('fr-BE',{style:'currency',currency:'EUR'}).format(Number(n)||0);
+const displayMoney=n=>offer?.companyId==='mecasol'
+  ?`${euro(n)} | ${new Intl.NumberFormat('fr-FR',{maximumFractionDigits:0}).format((Number(n)||0)*(Number(offer.exchangeRate)||655.957))} FCFA` :euro(n);
+function showError(message){$('status').textContent=message;$('status').className='notice error';$('status').classList.remove('hidden');}
+function brand(data){
+  $('brand').textContent=data.company||'EVO-Sun';
+  document.title=`Validation de l'offre — ${data.company||'EVO-Sun'}`;
+  if(/^https:\/\/[^<>"']+$/.test(data.logoUrl||'')){
+    $('logo').src=data.logoUrl;
+    $('logo').alt=`Logo ${data.company}`;
+    $('logo').onload=()=>{$('logo').style.display='block';$('brand').classList.add('hidden')};
+    $('logo').onerror=()=>{$('logo').style.display='none';$('brand').classList.remove('hidden')};
+  }
+}
+function selected(){return [...document.querySelectorAll('input[data-option-key]:checked')].map(x=>x.value);}
+function update(){
+  const chosen=new Set(selected()),opts=Array.isArray(offer.options)?offer.options:[];
+  const amount=opts.filter(x=>chosen.has(x.key)).reduce((sum,x)=>sum+(Number(x.amount)||0),0);
+  $('sum-options').textContent=displayMoney(amount);
+  $('sum-total').textContent=displayMoney((Number(offer.baseAmount)||0)+amount);
+}
+function render(data){
+  offer=data;brand(data);
+  if(data.confirmedAt){
+    $('offer').classList.add('hidden');$('success').classList.remove('hidden');
+    $('success-title').textContent=data.config?.confirmationTitle||'Merci, votre validation est enregistrée.';
+    $('success-body').textContent=data.config?.confirmationBody||'Votre choix a été transmis.';
+    $('success-reference').textContent=data.reference||'';
+    $('success-total').textContent=displayMoney(data.finalAmount);
+    $('status').classList.add('hidden');return;
+  }
+  $('success').classList.add('hidden');$('offer').classList.remove('hidden');
+  $('title').textContent=data.config?.pageTitle||'Validation de votre offre';
+  $('intro').textContent=data.config?.pageIntro||'Sélectionnez les options que vous souhaitez retenir.';
+  $('client').textContent=data.client||'—';$('reference').textContent=data.reference||'—';$('project').textContent=data.project||'—';
+  $('base').textContent=displayMoney(data.baseAmount);$('sum-base').textContent=displayMoney(data.baseAmount);
+  $('submit').textContent=data.config?.pageConfirmLabel||'CONFIRMER MON ACCORD';
+  const chosen=new Set(data.selectedOptionKeys||[]);
+  const items=Array.isArray(data.options)?data.options:[];
+  const list=$('options');list.replaceChildren();
+  if(!items.length){const empty=document.createElement('p');empty.textContent='Aucune option supplémentaire proposée.';list.append(empty);}
+  for(const option of items){
+    const label=document.createElement('label');label.className='option';
+    const input=document.createElement('input');input.type='checkbox';input.dataset.optionKey='1';input.value=option.key;input.checked=chosen.has(option.key);input.addEventListener('change',update);
+    const description=document.createElement('span');description.className='name';
+    const name=document.createElement('strong');name.textContent=option.name||'Option';
+    const qty=document.createElement('small');qty.textContent=`Quantité ${option.quantity||1}`;
+    description.append(name,qty);
+    const price=document.createElement('strong');price.className='price';price.textContent=displayMoney(option.amount);
+    label.append(input,description,price);list.append(label);
+  }
+  $('status').classList.add('hidden');update();
+}
+async function jsonResponse(response){
+  const data=await response.json().catch(()=>({error:'Réponse serveur illisible.'}));
+  if(!response.ok||!data.ok)throw Error(data.error||`Erreur serveur HTTP ${response.status}`);
+  return data;
+}
+async function init(){
+  if(!id||!exp||!sig){showError('Ce lien de validation est incomplet. Ouvrez le lien fourni dans votre devis PDF.');return;}
+  try{
+    const url=new URL(API);url.searchParams.set('mode','details');url.searchParams.set('quote',id);url.searchParams.set('exp',exp);url.searchParams.set('sig',sig);
+    const result=await jsonResponse(await fetch(url,{cache:'no-store'}));render(result.offer);
+  }catch(error){showError(`Impossible de charger l'offre : ${error.message||error}`)}
+}
+$('form').addEventListener('submit',async event=>{
+  event.preventDefault();if(!offer||!$('agree').checked)return;
+  const button=$('submit');button.disabled=true;$('status').className='notice';$('status').textContent='Enregistrement de votre validation…';$('status').classList.remove('hidden');
+  try{
+    const result=await jsonResponse(await fetch(API,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({mode:'confirm_validation',quote:id,exp,sig,selectedOptionKeys:selected(),agreed:true})}));
+    render(result.offer);
+  }catch(error){showError(`La validation n'a pas pu être enregistrée : ${error.message||error}`)}finally{button.disabled=false;}
+});
+init();
+</script></body></html>
