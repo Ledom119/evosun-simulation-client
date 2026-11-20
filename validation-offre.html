@@ -18,13 +18,30 @@ h2{font-size:19px;margin:28px 0 12px}.option{display:flex;align-items:center;gap
 button{background:#c5f90b;border:2px solid #243042;border-radius:50px;padding:16px 18px;font-weight:900;font-size:17px;width:100%;cursor:pointer;margin-top:22px;color:#15253a}button:disabled{opacity:.6;cursor:wait}
 .notice{padding:14px 18px;background:#f4f7ed;border:1px solid #dbe5c5;border-radius:12px;color:#35415a;margin:16px 0}.error{background:#fff3f0;border-color:#efd3cb;color:#9d3020}.success{padding:44px 26px;text-align:center}.success h1{color:#628300}.success .amount{font-size:25px;font-weight:900;color:#668b00}.hidden{display:none!important}
 @media(max-width:650px){.wrap{padding:0;margin:0}.card{border-radius:0;min-height:100vh}.content{padding:20px}.header{padding:20px}.meta{grid-template-columns:1fr}.total-base,.line{flex-wrap:wrap}.price{white-space:normal}}
+
+/* SIM5 — fiche complète avec photos officielles, prix par article et options. */
+.product-lines{display:grid;gap:9px;margin:12px 0 26px}
+.product-line{display:flex;align-items:center;gap:12px;padding:12px;border:1px solid #dfe6de;border-radius:12px;background:#fbfdf9}
+.product-line img,.option img{width:64px;height:64px;flex:none;object-fit:contain;background:#fff;border:1px solid #e1e7df;border-radius:9px}
+.product-line .name{flex:1;min-width:0}
+.product-line .name strong{display:block;font-size:14px;line-height:1.3;color:#19283a}
+.product-line .name small{display:block;color:#647385;margin-top:5px;line-height:1.4;font-size:12px}
+.product-line .price,.option .price{text-align:right;min-width:95px}
+.money-eur{display:block;color:#175cba;font-weight:900;white-space:nowrap}
+.money-cfa{display:block;color:#172026;font-size:12px;font-weight:800;white-space:nowrap;margin-top:3px}
+.option .price{display:grid;justify-items:end;gap:2px}
+@media(max-width:600px){.product-line,.option{gap:8px;flex-wrap:wrap}.product-line img,.option img{width:52px;height:52px}.product-line .price,.option .price{margin-left:auto}}
 </style></head><body>
 <div class="wrap"><div class="card"><header class="header"><div><img id="logo" class="logo" alt=""><span id="brand" class="brand">EVO-Sun / Meca-Sol</span></div><div class="eyebrow">VALIDATION DE L’OFFRE</div></header>
 <main class="content"><div id="status" class="notice">Chargement de votre offre sécurisée…</div>
 <section id="offer" class="hidden"><h1 id="title"></h1><p id="intro"></p>
 <div class="meta"><div><small>CLIENT</small><strong id="client"></strong></div><div><small>RÉFÉRENCE</small><strong id="reference"></strong></div><div><small>PROJET</small><strong id="project"></strong></div></div>
 <div class="total-base"><strong>Montant de base</strong><strong id="base"></strong></div>
-<h2>Options et équipements complémentaires</h2><div id="options"></div>
+<h2>Composition de l’offre</h2>
+<p class="muted">Les équipements et leurs montants sont repris dans le montant de base ci-dessus.</p>
+<div id="components" class="product-lines"></div>
+<div id="discount-info" class="notice hidden"></div>
+<h2>Options et équipements complémentaires</h2><p class="muted">Ces équipements sont facultatifs. Ils s’ajoutent au total uniquement si vous les cochez.</p><div id="options"></div>
 <div class="summary"><div class="line"><span>Montant de base</span><span id="sum-base"></span></div><div class="line"><span>Options sélectionnées</span><span id="sum-options"></span></div><div class="line grand"><span>Total à valider</span><span id="sum-total"></span></div></div>
 <form id="form"><label class="agree"><input type="checkbox" id="agree" required><span>Je confirme mon accord sur cette offre et les options sélectionnées, pour le montant total affiché.</span></label><button id="submit" type="submit">CONFIRMER MON ACCORD</button></form></section>
 <section id="success" class="success hidden"><h1 id="success-title"></h1><p id="success-body"></p><p>Référence <strong id="success-reference"></strong></p><p>Montant confirmé</p><div id="success-total" class="amount"></div></section>
@@ -40,6 +57,22 @@ let offer=null;
 const euro=n=>new Intl.NumberFormat('fr-BE',{style:'currency',currency:'EUR'}).format(Number(n)||0);
 const displayMoney=n=>offer?.companyId==='mecasol'
   ?`${euro(n)} | ${new Intl.NumberFormat('fr-FR',{maximumFractionDigits:0}).format((Number(n)||0)*(Number(offer.exchangeRate)||655.957))} FCFA` :euro(n);
+function moneyParts(value){
+  const wrap=document.createElement('span');
+  const euroPart=document.createElement('span');euroPart.className='money-eur';euroPart.textContent=euro(value);wrap.append(euroPart);
+  if(offer?.companyId==='mecasol'){
+    const cfa=document.createElement('span');cfa.className='money-cfa';
+    cfa.textContent=new Intl.NumberFormat('fr-FR',{maximumFractionDigits:0}).format((Number(value)||0)*(Number(offer.exchangeRate)||655.957))+' FCFA';
+    wrap.append(cfa);
+  }
+  return wrap;
+}
+function trustedImage(url){try{const u=new URL(String(url||''));return u.protocol==='https:'&&u.username===''&&u.password===''?u.href:''}catch{return ''}}
+function productImage(url,name){
+  const href=trustedImage(url);if(!href)return null;
+  const img=document.createElement('img');img.src=href;img.alt='Photo de '+String(name||'produit');img.loading='lazy';
+  img.onerror=()=>img.remove();return img;
+}
 function showError(message){$('status').textContent=message;$('status').className='notice error';$('status').classList.remove('hidden');}
 function brand(data){
   $('brand').textContent=data.company||'EVO-Sun';
@@ -74,6 +107,31 @@ function render(data){
   $('client').textContent=data.client||'—';$('reference').textContent=data.reference||'—';$('project').textContent=data.project||'—';
   $('base').textContent=displayMoney(data.baseAmount);$('sum-base').textContent=displayMoney(data.baseAmount);
   $('submit').textContent=data.config?.pageConfirmLabel||'CONFIRMER MON ACCORD';
+  const products=$('components');products.replaceChildren();
+  const components=Array.isArray(data.components)?data.components:[];
+  if(!components.length){
+    const note=document.createElement('p');note.className='muted';
+    note.textContent='Le détail des équipements figure dans le PDF du devis.';
+    products.append(note);
+  }
+  for(const product of components){
+    const row=document.createElement('div');row.className='product-line';
+    const img=productImage(product.imageUrl,product.name);if(img)row.append(img);
+    const body=document.createElement('span');body.className='name';
+    const name=document.createElement('strong');name.textContent=product.name||'Composant';
+    const detail=document.createElement('small');detail.textContent=`Quantité ${product.quantity||1} · TVA ${Number(product.vatRate)||0} %`;
+    body.append(name,detail);
+    const price=document.createElement('div');price.className='price';
+    const amount=(Number(product.unitPrice)||0)*(Number(product.quantity)||1);
+    price.append(moneyParts(amount));
+    row.append(body,price);products.append(row);
+  }
+  const discountBox=$('discount-info');
+  const reduction=Number(data.baseDiscountAmount)||0;
+  if(reduction>0){
+    discountBox.textContent=`Une remise commerciale de ${Number(data.baseDiscountPct)||0} % (${displayMoney(reduction)} HT) est déjà déduite du montant de base.`;
+    discountBox.classList.remove('hidden');
+  }else discountBox.classList.add('hidden');
   const chosen=new Set(data.selectedOptionKeys||[]);
   const items=Array.isArray(data.options)?data.options:[];
   const list=$('options');list.replaceChildren();
@@ -85,8 +143,9 @@ function render(data){
     const name=document.createElement('strong');name.textContent=option.name||'Option';
     const qty=document.createElement('small');qty.textContent=`Quantité ${option.quantity||1}`;
     description.append(name,qty);
-    const price=document.createElement('strong');price.className='price';price.textContent=displayMoney(option.amount);
-    label.append(input,description,price);list.append(label);
+    const price=document.createElement('strong');price.className='price';price.append(moneyParts(option.amount));
+    const img=productImage(option.imageUrl,option.name);
+    label.append(input);if(img)label.append(img);label.append(description,price);list.append(label);
   }
   $('status').classList.add('hidden');update();
 }
