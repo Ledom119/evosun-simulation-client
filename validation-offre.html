@@ -166,7 +166,7 @@ function render(data){
     const img=productImage(product.imageUrl,product.name);if(img)row.append(img);
     const body=document.createElement('span');body.className='name';
     const name=document.createElement('strong');name.textContent=product.name||'Composant';
-    const detail=document.createElement('small');detail.textContent=materialQuote?`Quantité ${product.quantity||1} · Prix HTVA`:`Quantité ${product.quantity||1} · TVA ${Number(product.vatRate)||0} %`;
+    const detail=document.createElement('small');detail.textContent=materialQuote?`Quantité ${product.quantity||1}`:`Quantité ${product.quantity||1} · TVA ${Number(product.vatRate)||0} %`;
     body.append(name,detail);
     const price=document.createElement('div');price.className='price';
     const amount=(Number(product.unitPrice)||0)*(Number(product.quantity)||1);
