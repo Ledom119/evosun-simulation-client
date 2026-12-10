@@ -149,7 +149,7 @@ function render(data){
   $('sum-options-label').textContent=materialQuote?'Options sélectionnées TVAC':'Options sélectionnées';
   $('sum-total-label').textContent=materialQuote?'TOTAL TVAC À VALIDER':'Total à valider';
   $('composition-heading').textContent=materialQuote?'Composition de l’offre':'Installation proposée';
-  $('composition-note').textContent=materialQuote?'Les prix des produits sont indiqués hors TVA. La TVA figure dans le récapitulatif en bas de page.':'Principaux équipements de votre installation, lorsqu’ils sont joints à cette révision.';
+  $('composition-note').textContent=materialQuote?'':'Principaux équipements de votre installation, lorsqu’ils sont joints à cette révision.';
   $('title').textContent=data.config?.pageTitle||'Validation de votre offre';
   $('client').textContent=data.client||'—';$('reference').textContent=data.reference||'—';
   const projectName=String(data.project||'').trim();
