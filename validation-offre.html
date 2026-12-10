@@ -151,7 +151,11 @@ function render(data){
   $('composition-heading').textContent=materialQuote?'Composition de l’offre':'Installation proposée';
   $('composition-note').textContent=materialQuote?'Les prix des produits sont indiqués hors TVA. La TVA figure dans le récapitulatif en bas de page.':'Principaux équipements de votre installation, lorsqu’ils sont joints à cette révision.';
   $('title').textContent=data.config?.pageTitle||'Validation de votre offre';
-  $('client').textContent=data.client||'—';$('reference').textContent=data.reference||'—';$('project').textContent=data.project||'—';
+  $('client').textContent=data.client||'—';$('reference').textContent=data.reference||'—';
+  const projectName=String(data.project||'').trim();
+  $('project').textContent=projectName||'—';
+  // SIM5 uniquement : un nom de projet vide ne doit pas créer de carte inutile.
+  $('project').parentElement.classList.toggle('hidden',materialQuote&&!projectName);
   $('base').textContent=displayMoney(data.baseAmount);$('sum-base').textContent=displayMoney(data.baseAmount);
   $('submit').textContent=data.config?.pageConfirmLabel||'CONFIRMER MON ACCORD';
   const products=$('components');products.replaceChildren();
