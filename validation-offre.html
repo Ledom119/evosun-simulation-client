@@ -37,12 +37,12 @@ button{background:#c5f90b;border:2px solid #243042;border-radius:50px;padding:16
 <section id="offer" class="hidden"><h1 id="title"></h1>
 <div class="meta"><div><small>CLIENT</small><strong id="client"></strong></div><div><small>RÉFÉRENCE</small><strong id="reference"></strong></div><div><small>PROJET</small><strong id="project"></strong></div></div>
 <div class="total-base"><strong>Montant de base</strong><strong id="base"></strong></div>
-<h2>Composition de l’offre</h2>
-<p class="muted">Les équipements et leurs montants sont repris dans le montant de base ci-dessus.</p>
+<h2 id="composition-heading">Composition de l’offre</h2>
+<p class="muted" id="composition-note">Les équipements et leurs montants sont repris dans le montant de base ci-dessus.</p>
 <div id="components" class="product-lines"></div>
 <div id="discount-info" class="notice hidden"></div>
 <h2>Options et équipements complémentaires</h2><p class="muted">Ces équipements sont facultatifs. Ils s’ajoutent au total uniquement si vous les cochez.</p><div id="options"></div>
-<div class="summary"><div class="line"><span>Montant de base TVAC</span><span id="sum-base"></span></div><div class="line"><span>Options sélectionnées TVAC</span><span id="sum-options"></span></div><div class="line"><strong>Total HTVA</strong><strong id="sum-net"></strong></div><div class="line"><strong id="vat-label">TVA</strong><strong id="sum-vat"></strong></div><div class="line grand"><span>TOTAL TVAC À VALIDER</span><span id="sum-total"></span></div></div>
+<div class="summary"><div class="line"><span id="sum-base-label">Montant de base</span><span id="sum-base"></span></div><div class="line"><span id="sum-options-label">Options sélectionnées</span><span id="sum-options"></span></div><div class="line sim5-tax-only"><strong>Total HTVA</strong><strong id="sum-net"></strong></div><div class="line sim5-tax-only"><strong id="vat-label">TVA</strong><strong id="sum-vat"></strong></div><div class="line grand"><span id="sum-total-label">Total à valider</span><span id="sum-total"></span></div></div>
 <form id="form"><label class="agree"><input type="checkbox" id="agree" required><span>Je confirme mon accord sur cette offre et les options sélectionnées, pour le montant total affiché.</span></label><button id="submit" type="submit">CONFIRMER MON ACCORD</button></form></section>
 <section id="success" class="success hidden"><h1 id="success-title"></h1><p id="success-body"></p><p>Référence <strong id="success-reference"></strong></p><p>Montant confirmé</p><div id="success-total" class="amount"></div></section>
 </main></div></div>
@@ -107,10 +107,15 @@ function baseTax(){
   const combinedRates=rate!==null?[rate]:completeRates?rates:[];
   return {tax,combinedRates};
 }
+function isMaterialQuote(data){return data?.vatAmount!==undefined&&data?.vatAmount!==null||data?.vatRate!==undefined&&data?.vatRate!==null||Array.isArray(data?.vatBreakdown)&&data.vatBreakdown.length>0;}
 function update(){
   const chosen=new Set(selected()),opts=Array.isArray(offer.options)?offer.options:[];
   const selectedOpts=opts.filter(x=>chosen.has(x.key));
   const amount=cents(selectedOpts.reduce((sum,x)=>sum+(Number(x.amount)||0),0));
+  const gross=cents((Number(offer.baseAmount)||0)+amount);
+  $('sum-options').textContent=displayMoney(amount);
+  $('sum-total').textContent=displayMoney(gross);
+  if(!isMaterialQuote(offer))return;
   const base=baseTax();
   let optionTax=0,known=true;
   const rates=[...base.combinedRates];
@@ -120,15 +125,12 @@ function update(){
     const rate=Number(r);rates.push(rate);
     optionTax+=cents((Number(opt.amount)||0)*rate/(100+rate));
   }
-  const gross=cents((Number(offer.baseAmount)||0)+amount);
   const vat=base.tax===null||!known?null:cents(base.tax+optionTax);
   const net=vat===null?null:cents(gross-vat);
   const unique=[...new Set(rates)];
   $('vat-label').textContent=unique.length===1?'TVA ('+new Intl.NumberFormat('fr-BE',{maximumFractionDigits:2}).format(unique[0])+' %)':'TVA'+(unique.length>1?' (taux multiples)':'');
-  $('sum-options').textContent=displayMoney(amount);
-  $('sum-vat').textContent=vat===null?'Selon devis PDF':displayMoney(vat);
-  $('sum-net').textContent=net===null?'Selon devis PDF':displayMoney(net);
-  $('sum-total').textContent=displayMoney(gross);
+  $('sum-vat').textContent=vat===null?'Non précisée':displayMoney(vat);
+  $('sum-net').textContent=net===null?'Non précisé':displayMoney(net);
 }
 function render(data){
   offer=data;brand(data);
@@ -141,6 +143,13 @@ function render(data){
     $('status').classList.add('hidden');return;
   }
   $('success').classList.add('hidden');$('offer').classList.remove('hidden');
+  const materialQuote=isMaterialQuote(data);
+  document.querySelectorAll('.sim5-tax-only').forEach(el=>el.classList.toggle('hidden',!materialQuote));
+  $('sum-base-label').textContent=materialQuote?'Montant de base TVAC':'Montant de base';
+  $('sum-options-label').textContent=materialQuote?'Options sélectionnées TVAC':'Options sélectionnées';
+  $('sum-total-label').textContent=materialQuote?'TOTAL TVAC À VALIDER':'Total à valider';
+  $('composition-heading').textContent=materialQuote?'Composition de l’offre':'Installation proposée';
+  $('composition-note').textContent=materialQuote?'Les équipements et leurs montants sont repris dans le montant de base ci-dessus.':'Principaux équipements de votre installation, lorsqu’ils sont joints à cette révision.';
   $('title').textContent=data.config?.pageTitle||'Validation de votre offre';
   $('client').textContent=data.client||'—';$('reference').textContent=data.reference||'—';$('project').textContent=data.project||'—';
   $('base').textContent=displayMoney(data.baseAmount);$('sum-base').textContent=displayMoney(data.baseAmount);
@@ -149,7 +158,7 @@ function render(data){
   const components=Array.isArray(data.components)?data.components:[];
   if(!components.length){
     const note=document.createElement('p');note.className='muted';
-    note.textContent='Le détail des équipements figure dans le PDF du devis.';
+    note.textContent=materialQuote?'Le détail des équipements figure dans le PDF du devis.':'Le détail des équipements principaux n’a pas été transmis à cette page pour cette révision. Reportez-vous au devis PDF d’origine.';
     products.append(note);
   }
   for(const product of components){
