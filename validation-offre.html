@@ -149,7 +149,7 @@ function render(data){
   $('sum-options-label').textContent=materialQuote?'Options sélectionnées TVAC':'Options sélectionnées';
   $('sum-total-label').textContent=materialQuote?'TOTAL TVAC À VALIDER':'Total à valider';
   $('composition-heading').textContent=materialQuote?'Composition de l’offre':'Installation proposée';
-  $('composition-note').textContent=materialQuote?'Les équipements et leurs montants sont repris dans le montant de base ci-dessus.':'Principaux équipements de votre installation, lorsqu’ils sont joints à cette révision.';
+  $('composition-note').textContent=materialQuote?'Les prix des produits sont indiqués hors TVA. La TVA figure dans le récapitulatif en bas de page.':'Principaux équipements de votre installation, lorsqu’ils sont joints à cette révision.';
   $('title').textContent=data.config?.pageTitle||'Validation de votre offre';
   $('client').textContent=data.client||'—';$('reference').textContent=data.reference||'—';$('project').textContent=data.project||'—';
   $('base').textContent=displayMoney(data.baseAmount);$('sum-base').textContent=displayMoney(data.baseAmount);
@@ -166,11 +166,12 @@ function render(data){
     const img=productImage(product.imageUrl,product.name);if(img)row.append(img);
     const body=document.createElement('span');body.className='name';
     const name=document.createElement('strong');name.textContent=product.name||'Composant';
-    const detail=document.createElement('small');detail.textContent=`Quantité ${product.quantity||1} · TVA ${Number(product.vatRate)||0} %`;
+    const detail=document.createElement('small');detail.textContent=materialQuote?`Quantité ${product.quantity||1} · Prix HTVA`:`Quantité ${product.quantity||1} · TVA ${Number(product.vatRate)||0} %`;
     body.append(name,detail);
     const price=document.createElement('div');price.className='price';
     const amount=(Number(product.unitPrice)||0)*(Number(product.quantity)||1);
     price.append(moneyParts(amount));
+    if(materialQuote){const taxNote=document.createElement('small');taxNote.className='muted';taxNote.textContent='HTVA';price.append(taxNote);}
     row.append(body,price);products.append(row);
   }
   const discountBox=$('discount-info');
